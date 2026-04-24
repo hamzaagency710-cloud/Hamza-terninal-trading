@@ -1,0 +1,355 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hamza Trading Terminal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+
+:root {
+    --bg-main: #0b0e11;
+    --bg-card: #181a20;
+    --border-color: #2b3139;
+    --text-main: #eaecef;
+    --text-muted: #848e9c;
+    --brand-primary: #fcd535; /* Professional Gold/Yellow */
+    --profit-green: #0ecb81;
+    --loss-red: #f6465d;
+    --accent-blue: #2962ff;
+}
+
+body, html {
+    height: 100%; margin: 0; 
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-main); 
+    color: var(--text-main); 
+    overflow-x: hidden; user-select: none;
+}
+
+/* --- Terminal Boot Screen --- */
+#introScreen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: var(--bg-main); display: flex; flex-direction: column;
+    justify-content: center; align-items: center; z-index: 10000;
+    transition: opacity 0.8s ease-out;
+}
+.intro-line {
+    font-size: clamp(20px, 6vw, 36px); font-weight: 800; letter-spacing: 2px; 
+    text-transform: uppercase; border-right: 3px solid var(--brand-primary);
+    padding-right: 10px; animation: typing 1.5s steps(30), blink 0.5s step-end infinite;
+    overflow: hidden; white-space: nowrap; color: var(--text-main);
+}
+@keyframes typing { from { width: 0 } to { width: 100% } }
+@keyframes blink { from, to { border-color: transparent } 50% { border-color: var(--brand-primary) } }
+
+.app-frame { max-width: 500px; margin: auto; padding: 15px; }
+
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color); border-radius: 12px;
+    padding: 20px; margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.header { text-align: center; margin-bottom: 25px; padding-top: 10px;}
+.header-title { font-size: 22px; font-weight: 800; color: var(--text-main); text-transform: uppercase; letter-spacing: 1px;}
+.header-subtitle { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 5px; }
+
+/* Dashboard Elements */
+.pred-val { 
+    font-size: 65px; font-weight: 800; 
+    margin: 10px 0; font-family: 'JetBrains Mono', monospace;
+}
+.timer-display { font-size: 26px; color: var(--text-main); font-weight: 700; font-family: 'JetBrains Mono', monospace;}
+.status-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; font-weight: 600;}
+
+.strat-mode { 
+    font-size: 11px; background: rgba(41, 98, 255, 0.1); 
+    padding: 6px 12px; border-radius: 4px; color: var(--accent-blue); 
+    border: 1px solid rgba(41, 98, 255, 0.3); margin-bottom: 12px; display: inline-block; font-weight: 600;
+}
+
+.lvl-badge { 
+    background: rgba(246, 70, 93, 0.1); border: 1px solid rgba(246, 70, 93, 0.3); 
+    padding: 8px 15px; border-radius: 6px; font-weight: 700; margin: 15px 0; 
+    font-size: 12px; color: var(--loss-red); text-transform: uppercase;
+}
+
+.num-row { display: flex; justify-content: center; gap: 15px; }
+.num-circle { 
+    width: 40px; height: 40px; line-height: 40px; 
+    border: 1px solid var(--border-color); border-radius: 8px; 
+    font-weight: 700; background: var(--bg-main); color: var(--text-main); 
+    font-family: 'JetBrains Mono', monospace;
+}
+
+/* Inputs & Buttons */
+input {
+    width: 100%; box-sizing: border-box; padding: 14px; 
+    background: var(--bg-main); border: 1px solid var(--border-color);
+    border-radius: 8px; color: var(--text-main); text-align: center; 
+    outline: none; margin-bottom: 15px; font-size: 14px; font-family: 'JetBrains Mono', monospace;
+}
+input:focus { border-color: var(--brand-primary); }
+
+.btn-primary {
+    width: 100%; padding: 14px; background: var(--brand-primary);
+    border: none; border-radius: 8px; color: #000; font-weight: 800; 
+    cursor: pointer; text-transform: uppercase; transition: 0.2s; font-size: 14px;
+}
+.btn-primary:active { transform: scale(0.98); }
+
+/* History Table */
+.history-wrap { max-height: 250px; overflow-y: auto; padding-right: 5px; }
+.history-wrap::-webkit-scrollbar { width: 4px; }
+.history-wrap::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+th { color: var(--text-muted); padding: 12px 8px; border-bottom: 1px solid var(--border-color); font-weight: 600; text-align: center;}
+td { padding: 12px 8px; border-bottom: 1px solid rgba(255,255,255,0.02); text-align: center; color: var(--text-main);}
+.win { color: var(--profit-green); font-weight: 700; }
+.loss { color: var(--loss-red); font-weight: 700; }
+.hidden { display: none !important; }
+
+/* WhatsApp Button */
+.wa-btn {
+    display: block; width: 100%; text-align: center;
+    background: #25D366; color: #fff; text-decoration: none;
+    padding: 14px; border-radius: 8px; font-weight: 700;
+    margin-top: 15px; text-transform: uppercase; font-size: 14px;
+    box-sizing: border-box;
+}
+
+/* Calculator Grid */
+.calc-grid { display: flex; gap: 10px; margin-bottom: 15px; }
+.calc-btn { flex: 1; padding: 10px; font-size: 12px; background: var(--border-color); color: var(--text-main); border: none; border-radius: 6px; cursor: pointer; font-weight: 700; transition: 0.2s;}
+.calc-btn:hover { background: var(--brand-primary); color: #000; }
+.calc-btn:active { transform: scale(0.95); }
+</style>
+</head>
+<body>
+
+<div id="introScreen">
+    <div class="intro-line">HAMZA TERMINAL</div>
+    <p style="color: var(--text-muted); letter-spacing: 2px; margin-top: 20px; font-size: 11px; font-family: 'JetBrains Mono', monospace;">INITIALIZING ALGORITHM V16...</p>
+</div>
+
+<div id="mainWrapper" class="hidden">
+    <div class="app-frame">
+        <div class="header">
+            <div class="header-title">Hamza Trading Terminal</div>
+            <div class="header-subtitle">Quantitative Risk Management Protocol</div>
+        </div>
+
+        <div id="loginSection" class="card" style="text-align: center;">
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Please authenticate to access terminal</p>
+            <input type="text" id="keyInput" placeholder="ENTER ACCESS KEY">
+            <button class="btn-primary" onclick="activateHack()">Authorize Access</button>
+        </div>
+
+        <div id="hackSection" class="hidden">
+            <div class="status-info">
+                <span>SYSTEM: ONLINE</span>
+                <span id="pingVal" style="color: var(--profit-green);">LATENCY: 18MS</span>
+            </div>
+
+            <div class="card" style="text-align: center;">
+                <div id="stratDisplay" class="strat-mode">STRATEGY: ANALYZING MARKET TENDENCY</div>
+                <div id="timer" class="timer-display">00:60</div>
+                <div id="pID" style="color: var(--text-muted); font-size: 12px; margin-top: 10px; margin-bottom: 5px; font-family: 'JetBrains Mono', monospace;">ACTIVE PERIOD: ---</div>
+                <div id="pRes" class="pred-val">AWAIT</div>
+                <div id="mLevel" class="lvl-badge">RISK EXPOSURE: LEVEL 1</div>
+                
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase;">Arbitrage Target Numbers:</div>
+                <div class="num-row" id="numRow">
+                    <div class="num-circle">-</div>
+                    <div class="num-circle">-</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; font-weight: 600;">Execution Log</div>
+                <div class="history-wrap">
+                    <table>
+                        <thead><tr><th>PERIOD</th><th>SIGNAL</th><th>ACTUAL</th><th>PNL</th></tr></thead>
+                        <tbody id="logs"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Stage Calculator Section -->
+            <div class="card">
+                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; font-weight: 600;">Stage Plan Calculator</div>
+                <input type="number" id="calcBalance" placeholder="ENTER TOTAL BALANCE" style="margin-bottom: 10px;">
+                <div class="calc-grid">
+                    <button class="calc-btn" onclick="calculatePlan(2)">2X PLAN</button>
+                    <button class="calc-btn" onclick="calculatePlan(2.5)">2.5X PLAN</button>
+                    <button class="calc-btn" onclick="calculatePlan(3)">3X PLAN</button>
+                </div>
+                <div id="calcResult" class="history-wrap" style="max-height: 200px;">
+                    <!-- Calculator results will appear here -->
+                </div>
+            </div>
+            
+            <!-- WhatsApp Contact Button -->
+            <a href="https://wa.me/923352119710" target="_blank" class="wa-btn">Contact Support via WhatsApp</a>
+        </div>
+    </div>
+</div>
+
+<script>
+// Authentication & API Config
+const AUTH_KEY = "HA HACK";
+const API = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+let lastP = null, nextP = null, targetNums = [], currentLevel = 1;
+
+// Audio Files for Win and Loss
+const sWin = new Audio('https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3');
+const sLoss = new Audio('https://assets.mixkit.co/active_storage/sfx/951/951-preview.mp3');
+const sDing = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+
+// Ensure audio can play properly by lowering volume slightly
+sWin.volume = 0.8;
+sLoss.volume = 0.8;
+
+window.onload = () => {
+    setTimeout(() => {
+        document.getElementById('introScreen').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('introScreen').classList.add('hidden');
+            document.getElementById('mainWrapper').classList.remove('hidden');
+        }, 800);
+    }, 2500);
+};
+
+function activateHack() {
+    if(document.getElementById('keyInput').value.toUpperCase() === AUTH_KEY) {
+        // Welcome voice has been removed from here
+        document.getElementById('loginSection').classList.add('hidden');
+        document.getElementById('hackSection').classList.remove('hidden');
+        syncEngine();
+        setInterval(syncEngine, 2000);
+        startClock();
+    } else {
+        document.getElementById('keyInput').value = "";
+        document.getElementById('keyInput').placeholder = "INVALID CREDENTIALS";
+        document.getElementById('keyInput').style.borderColor = "var(--loss-red)";
+    }
+}
+
+function startClock() {
+    setInterval(() => {
+        const rem = 60 - new Date().getSeconds();
+        document.getElementById('timer').innerText = `00:${rem < 10 ? '0' + rem : rem}`;
+        if(rem === 5) sDing.play().catch(()=>{});
+        document.getElementById('timer').style.color = rem <= 5 ? "var(--loss-red)" : "var(--text-main)";
+    }, 1000);
+}
+
+async function syncEngine() {
+    try {
+        const r = await fetch(API + '?t=' + Date.now());
+        const d = await r.json();
+        const top = d.data.list[0];
+        processHybrid(top.issueNumber, parseInt(top.number), d.data.list);
+    } catch (e) {
+        console.error("Connection Error", e);
+    }
+}
+
+function processHybrid(p, num, list) {
+    const actual = num >= 5 ? "BIG" : "SMALL";
+    if (lastP !== p) {
+        if (nextP && lastP) {
+            const win = (nextP === actual) || targetNums.includes(num);
+            
+            // Play corresponding sound effect for Win/Loss
+            if(win) { 
+                sWin.play().catch(()=>{}); 
+                currentLevel = 1; 
+            } else { 
+                sLoss.play().catch(()=>{}); 
+                currentLevel++; 
+                if(currentLevel > 4) currentLevel = 1; 
+            }
+
+            const multiplier = currentLevel === 1 ? "1X" : (currentLevel === 2 ? "3X" : (currentLevel === 3 ? "9X" : "27X"));
+            document.getElementById('mLevel').innerText = `RISK EXPOSURE: LEVEL ${currentLevel} (${multiplier})`;
+
+            const row = `<tr><td>${p.slice(-3)}</td><td>${nextP}</td><td>${actual}(${num})</td><td class="${win?'win':'loss'}">${win?'WIN':'LOSS'}</td></tr>`;
+            document.getElementById('logs').innerHTML = row + document.getElementById('logs').innerHTML;
+        }
+
+        lastP = p;
+
+        // --- HYBRID ADAPTIVE LOGIC ---
+        const last5 = list.slice(0, 5).map(x => parseInt(x.number) >= 5 ? "BIG" : "SMALL");
+        const lastNums = list.slice(0, 5).map(x => parseInt(x.number));
+        const stratDisp = document.getElementById('stratDisplay');
+
+        if (last5[0] === last5[1] && last5[1] === last5[2]) {
+            nextP = last5[0];
+            stratDisp.innerText = "STRATEGY: TREND FOLLOWING";
+        }
+        else {
+            nextP = (last5[0] === "BIG") ? "SMALL" : "BIG";
+            stratDisp.innerText = "STRATEGY: MEAN REVERSION";
+        }
+
+        // --- REVERSE NUMBER LOGIC ---
+        const sum = lastNums.reduce((a, b) => a + b, 0);
+        if (nextP === "BIG") {
+            targetNums = (sum > 20) ? [0, 2] : [1, 3];
+        } else {
+            targetNums = (sum < 25) ? [7, 9] : [6, 8];
+        }
+
+        document.getElementById('pID').innerText = "ACTIVE PERIOD: " + (BigInt(p) + 1n).toString();
+        document.getElementById('pRes').innerText = nextP;
+        document.getElementById('pRes').style.color = nextP === "BIG" ? "var(--brand-primary)" : "var(--profit-green)";
+        document.getElementById('numRow').innerHTML = `<div class="num-circle">${targetNums[0]}</div><div class="num-circle">${targetNums[1]}</div>`;
+    }
+}
+
+// Stage Calculator Function
+function calculatePlan(multiplier) {
+    const balanceInput = document.getElementById('calcBalance').value;
+    const balance = parseFloat(balanceInput);
+    
+    if (isNaN(balance) || balance <= 0) {
+        document.getElementById('calcBalance').placeholder = "ENTER VALID AMOUNT";
+        document.getElementById('calcBalance').value = "";
+        return;
+    }
+
+    const levels = 6; // Standard 6 levels for Martingale
+    let sumMultipliers = 0;
+    for (let i = 0; i < levels; i++) {
+        sumMultipliers += Math.pow(multiplier, i);
+    }
+
+    const baseBet = balance / sumMultipliers;
+    
+    let html = '<table><thead><tr><th>STAGE</th><th>MULT</th><th>AMOUNT</th></tr></thead><tbody>';
+    
+    let currentBet = baseBet;
+    for (let i = 1; i <= levels; i++) {
+        html += `<tr>
+            <td style="color: var(--text-muted);">Lvl ${i}</td>
+            <td style="color: var(--brand-primary);">${Math.pow(multiplier, i-1).toFixed(1)}X</td>
+            <td style="color: var(--text-main); font-weight: bold;">${currentBet.toFixed(2)}</td>
+        </tr>`;
+        currentBet *= multiplier;
+    }
+    html += '</tbody></table>';
+
+    document.getElementById('calcResult').innerHTML = html;
+}
+</script>
+</body>
+</html>
+
+
+```
